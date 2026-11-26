@@ -174,8 +174,9 @@
   /* ── v37: תזכורת יום הולדת – מתג בסגנון iOS ── */
   /* שני השדות בחצי הימני, המתג בחצי השמאלי לגובה שתי השורות */
   .field.col-right { grid-column: 1; }
+  .field-value.notes { white-space: pre-line; } /* v59: כל הדרכה בשורה משלה */
   .bday-row {
-    grid-column: 2; grid-row: span 2; align-self: center; justify-self: center;
+    grid-column: 2; align-self: center; justify-self: center; /* v59: בלי span 2 – שדה ההדרכה הבסיסית הוסר */
     display: flex; flex-direction: column; align-items: center; gap: 6px;
     background: var(--surface2); border: 1px solid var(--border);
     border-radius: 12px; padding: 8px 12px; cursor: default;
@@ -718,7 +719,7 @@ const C = {
   HAD_CHOREF: 14,
   EREKET:     15,
   ITEMS:      17,
-  HAD_BASIC:  19,
+  HAD_BASIC:  19, // v59: עמודה T הוצאה משימוש – התאריכים הועברו להערות. לא למחוק: שומר על מיקומי העמודות
   NOTES:      20,
   BIRTHDAY_REMINDER: 21,
 };
@@ -894,7 +895,6 @@ function renderMain() {
     const ereket    = getEreket(r);
     const apod      = getApod(r);
     const hadList   = getHadList(r);
-    const hadBasic  = g(r, C.HAD_BASIC) || '—';
     const notes     = g(r, C.NOTES)     || '—';
     const bdaySaving = BDAY_SAVING.has(id);
     const bdayOn     = bdaySaving ? BDAY_SAVING.get(id) : getBirthdayReminder(r);
@@ -945,7 +945,6 @@ function cardBodyInner(row) {
     const ereket    = getEreket(r);
     const apod      = getApod(r);
     const hadList   = getHadList(r);
-    const hadBasic  = g(r, C.HAD_BASIC) || '—';
     const notes     = g(r, C.NOTES)     || '—';
     const bdaySaving = BDAY_SAVING.has(id);
     const bdayOn     = bdaySaving ? BDAY_SAVING.get(id) : getBirthdayReminder(r);
@@ -1004,11 +1003,6 @@ function cardBodyInner(row) {
             ${hadDisplay}
           </div>
 
-          <div class="field col-right">
-            <div class="field-label">תאריך הדרכה בסיסית</div>
-            <div class="field-value">${hadBasic}</div>
-          </div>
-
           <div class="bday-row" onclick="event.stopPropagation()">
             <div class="bday-title">🎂 תזכורת יום הולדת</div>
             <div class="bday-control">
@@ -1023,13 +1017,16 @@ function cardBodyInner(row) {
 
           <div class="field col-right">
             <div class="field-label">הערות נוספות</div>
-            <div class="field-value">${notes}</div>
+            <div class="field-value notes">${notes}</div>
           </div>
 
           <div class="actions">
             <a class="btn btn-call" href="tel:${phone}">📞 התקשר</a>
             <a class="btn btn-whatsapp" href="https://wa.me/${waPhone}">💬 וואטסאפ</a>
+          </div>
+          <div class="actions">
             <button class="save-contact-btn" onclick="event.stopPropagation();saveContact('${fullName.replace(/'/g,"\\'")}','${phone}','${city.replace(/'/g,"\\'")}')">👤 שמור</button>
+            <button class="save-contact-btn" onclick="event.stopPropagation();shareVolunteer(${id})">📤 שתף</button>
           </div>
 `;
 }
@@ -1313,6 +1310,73 @@ function saveContact(name, phone, city) {
   a.download = `${name}.vcf`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+// ════════════════════════════════════════════════════════════════
+// v59: שיתוף מתנדב – כאיש קשר (vCard) או כהודעה מסודרת
+// ════════════════════════════════════════════════════════════════
+
+function shareVolunteer(id) {
+  const row = rowById(id);
+  if (!row) return;
+  const r = row._raw;
+  const v = {
+    first: g(r, C.FIRST), last: g(r, C.LAST), phone: g(r, C.PHONE),
+    city: g(r, C.CITY), car: g(r, C.CAR),
+  };
+  v.name = (v.first + ' ' + v.last).trim();
+  actionSheet('שיתוף ' + v.name, [
+    { label: '👤 שלח כאיש קשר', onClick: () => shareAsContact(v) },
+    { label: '💬 שלח כהודעה',   onClick: () => shareAsText(v) },
+  ]);
+}
+
+// כרטיס לשליחה: שם בפורמט "פנתר", טלפון, יישוב, ורכב בהערות. בלי לוגו.
+function buildShareVcard(v) {
+  const phoneClean = v.phone.replace(/\D/g, '');
+  const tel = phoneClean.startsWith('972') ? '+' + phoneClean :
+              phoneClean.startsWith('0')   ? '+972' + phoneClean.slice(1) : v.phone;
+  return [
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    `N:${vEsc(panterLast(v.last, v.city))};${vEsc(v.first)};;;`,
+    `FN:${vEsc(panterLast(v.name, v.city))}`,
+    `TEL;TYPE=CELL:${tel}`,
+    v.city ? `ADR;TYPE=HOME:;;;${vEsc(v.city)};;;` : '',
+    v.car  ? `NOTE:${vEsc('רכב: ' + v.car)}` : '',
+    'END:VCARD'
+  ].filter(Boolean).join('\r\n') + '\r\n';
+}
+
+async function shareAsContact(v) {
+  const vcard = buildShareVcard(v);
+  const fileName = (v.name || 'איש קשר').replace(/[\\/:*?"<>|]/g, '') + '.vcf';
+  const file = new File([vcard], fileName, { type: 'text/vcard' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); }
+    catch (e) { if (e.name !== 'AbortError') showToast('השיתוף נכשל', 'err'); }
+  } else {
+    showToast('שיתוף איש קשר לא נתמך כאן – נסה "שלח כהודעה"', 'err');
+  }
+}
+
+function volunteerText(v) {
+  return [
+    v.name,
+    v.phone ? '📞 ' + v.phone : '',
+    v.city  ? '📍 ' + v.city  : '',
+    v.car   ? '🚙 ' + v.car   : '',
+  ].filter(Boolean).join('\n');
+}
+
+async function shareAsText(v) {
+  const text = volunteerText(v);
+  if (navigator.share) {
+    try { await navigator.share({ text }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const ok = await copyToClipboard(text);
+  showToast(ok ? 'ההודעה הועתקה' : 'ההעתקה נכשלה', ok ? '' : 'err');
 }
 
 // ════════════════════════════════════════════════════════════════
