@@ -516,6 +516,28 @@
   .sheet-opt.cancel { background: transparent; color: var(--text2); margin-bottom: 0; }
   .sheet-opt-sub { display: block; font-size: 13px; font-weight: 400; color: var(--text2); margin-top: 3px; } /* v63: שורת הסבר */
 
+  /* ── v64: עריכת מתנדב + דוח לפי חודשים ── */
+  .phone-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .edit-btn {
+    padding: 8px 14px; border-radius: 12px; border: 1.5px solid var(--accent); background: transparent;
+    color: var(--accent); font-family: 'Heebo', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .edit-screen { z-index: 1060; }
+  .tpl-head button.ed-save { background: var(--accent); color: #000; border-radius: 12px; padding: 9px 20px; }
+  .tpl-head button.ed-save:disabled { opacity: 0.6; }
+  .ed-name { font-size: 20px; font-weight: 700; }
+  .ed-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ed-chips .bd-chip { min-width: 64px; padding: 10px 14px; font-size: 16px; }
+  .ed-chips .bd-chip.on { background: var(--accent); color: #000; }
+  .ed-err { color: var(--red); font-size: 14px; font-weight: 600; margin-top: 8px; }
+  .ed-err:empty { display: none; }
+  .rep-months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .rep-months .bd-chip { min-width: 0; padding: 10px 0; }
+  .rep-out {
+    white-space: pre-wrap; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; font-size: 15px; line-height: 1.7;
+  }
+
   /* ── v39: מסך הודעות קבועות ── */
   .tpl-screen {
     position: fixed; inset: 0; background: var(--bg); z-index: 1050;
@@ -578,7 +600,7 @@
   <div class="hdr-title" id="hdrTitle" onclick="headerHome()">
       <div class="logo" style="overflow:hidden;padding:0;background:transparent;border:none"><img src="data:image/jpeg;base64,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" style="width:40px;height:40px;object-fit:cover;border-radius:10px;" alt="פנתר"></div>
       <div class="header-title-wrap">
-        <div class="header-title">מתנדבי יחידת פנתר <span class="ver">v63</span></div>
+        <div class="header-title">מתנדבי יחידת פנתר <span class="ver">v64</span></div>
         <div class="header-sub" id="totalCount">טוען...</div>
       </div>
       <button class="refresh-btn" onclick="event.stopPropagation();loadData()" aria-label="רענון">↻</button>
@@ -965,7 +987,10 @@ function cardBodyInner(row) {
   return `
           <div class="field wide">
             <div class="field-label">טלפון</div>
-            <div class="field-value phone">${phone || '—'}</div>
+            <div class="phone-row">
+              <div class="field-value phone">${phone || '—'}</div>
+              <button class="edit-btn" onclick="event.stopPropagation();openEdit(${id})">✏️ ערוך</button>
+            </div>
           </div>
 
           <div class="field">
@@ -1008,7 +1033,7 @@ function cardBodyInner(row) {
             </div>` : ''}
             <div class="field">
               <div class="field-label">הערות נוספות</div>
-              <div class="field-value notes">${notes}</div>
+              <div class="field-value notes">${escHtml(notes)}</div>
             </div>
           </div>
 
@@ -1393,32 +1418,28 @@ function shareTrainings(v) {
   return { basic, adv };
 }
 
-// v62: שלוש קבוצות עם שורה ריקה ביניהן (מי / רכב וציוד / הדרכות),
-//      כותרת אחת "🎓 *הדרכות*" ומתחתיה 🔹 לכל הדרכה (בסיסית ראשונה).
-//      🔹 במקום "•" – הנקודה קפצה לצד השמאלי בווטסאפ במחשב.
+// v64: כל שורה מתחילה במילה בעברית – כדי שוואטסאפ יישר את כולן לימין
+//      (קודם שורות שהתחילו במספר או באנגלית קפצו לצד השני).
 function volunteerText(v) {
-  const yn = b => b ? 'יש' : 'אין';
+  const yn = b => b ? '✅' : '❌';
   const t = shareTrainings(v);
 
   const who = [
-    v.name  ? '*' + v.name + '*' : '',
-    v.phone ? '📞 ' + v.phone : '',
-    v.city  ? '📍 ' + v.city  : '',
+    ['*' + (v.name || 'ללא שם') + '*', v.city].filter(Boolean).join(' | '),
+    v.phone ? 'טלפון: ' + v.phone : '',
   ].filter(Boolean);
 
   const gear = [
-    v.car ? '🚙 ' + v.car : '',
-    '⚙️ כננת: ' + yn(v.kananet),
-    '🦺 אפוד זוהר: ' + yn(v.apod),
-    '🧰 ערכת פתיחה: ' + yn(v.ereket),
+    v.car ? '*רכב:* ' + v.car : '',
+    '*ציוד:* כננת ' + yn(v.kananet) + ' | אפוד ' + yn(v.apod) + ' | ערכת פתיחה ' + yn(v.ereket),
   ].filter(Boolean);
 
   const items = [];
-  if (t.basic) items.push('🔹 הדרכה בסיסית: ' + t.basic);
-  for (const a of t.adv) items.push('🔹 ' + a.name + (a.date ? ': ' + a.date : ''));
-  const train = items.length ? ['🎓 *הדרכות*', ...items] : ['🎓 *הדרכות:* אין'];
+  if (t.basic) items.push('בסיסית – ' + t.basic);
+  for (const a of t.adv) items.push(a.name + (a.date ? ' – ' + a.date : ''));
+  const train = items.length ? ['*הדרכות:*', ...items] : ['*הדרכות:* אין'];
 
-  return [who, gear, train].filter(g => g.length).map(g => g.join('\n')).join('\n\n');
+  return [who, gear, train].map(g => g.join('\n')).join('\n\n');
 }
 
 async function shareAsText(v) {
@@ -1472,7 +1493,11 @@ async function mediaCall(method, payload) {
     let data;
     try { data = JSON.parse(await res.text()); }
     catch (_) { throw new Error('תשובה לא תקינה מהשרת'); }
-    if (!data || data.ok !== true) throw new Error((data && data.error) || 'שגיאה לא ידועה');
+    if (!data || data.ok !== true) {
+      const err = new Error((data && data.error) || 'שגיאה לא ידועה');
+      err.code = (data && data.code) || '';   // v64
+      throw err;
+    }
     return data;
   } catch (e) {
     if (e.name === 'AbortError') throw new Error('אין תשובה מהשרת');
@@ -2099,6 +2124,7 @@ function openBirthdays() {
 function renderBirthdays() {
   const s = tplShell('🎂 ימי הולדת', `
     <div class="bd-controls">
+      <button class="tpl-sec-btn" id="bdReport" style="flex:none">📊 דוח לפי חודשים</button>
       <div class="bd-line">מתאריך <input type="date" id="bdFrom" value="${toInputDate(BD_FROM)}">
         ${BD_FROM.getTime() !== startOfDay(new Date()).getTime() ? '<button class="bd-chip" id="bdToday">↺ חזור להיום</button>' : ''}</div>
       <div class="bd-line">לטווח של <input type="number" id="bdDays" min="1" max="366" inputmode="numeric" value="${BD_DAYS}"> ימים
@@ -2106,6 +2132,7 @@ function renderBirthdays() {
     </div>
     <div id="bdList"></div>`);
 
+  document.getElementById('bdReport').onclick = renderBdReport; // v64
   document.getElementById('bdFrom').onchange = e => {
     const v = e.target.value;
     if (!v) return;
@@ -3510,6 +3537,184 @@ function trTypesScreen() {
     const v = prompt('שם חדש:', TR_TYPES[i]);
     if (v && v.trim()) { TR_TYPES[i] = v.trim(); save(); }
   });
+}
+
+// ════════════════════════════════════════════════════════════════
+// v64: דוח ימי הולדת לפי חודשים (גם אחורה) – להעתקה לוואטסאפ
+// ════════════════════════════════════════════════════════════════
+
+const MONTH_NAMES = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+let REP_YEAR = null;
+let REP_MONTHS = null;   // Set של 0–11
+
+function bdReportData(year, months) {
+  return [...months].sort((a, b) => a - b).map(m => {
+    const seen = new Set();   // מי שמילא את הטופס פעמיים נספר פעם אחת
+    const hits = computeBirthdays(new Date(year, m, 1), new Date(year, m + 1, 0).getDate()).filter(h => {
+      const key = (normPhone(h.phone) || h.name) + '|' + h.date.toDateString();
+      return !seen.has(key) && seen.add(key);
+    });
+    return { m, hits };
+  });
+}
+
+// חודשים רצופים: "אוגוסט–אוקטובר", אחרת: "ינואר, מרץ"
+function monthsTitle(ms) {
+  const run = ms.length > 1 && ms.every((m, i) => !i || m === ms[i - 1] + 1);
+  return run ? MONTH_NAMES[ms[0]] + '–' + MONTH_NAMES[ms[ms.length - 1]] : ms.map(m => MONTH_NAMES[m]).join(', ');
+}
+
+function bdReportText(year, data) {
+  const lines = ['🎂 *ימי הולדת ביחידת פנתר*', monthsTitle(data.map(d => d.m)) + ' ' + year];
+  for (const { m, hits } of data) {
+    lines.push('', '*' + MONTH_NAMES[m] + ' (' + hits.length + ')*');
+    if (!hits.length) lines.push('אין ימי הולדת');
+    for (const h of hits) lines.push('🔸 ' + ddmm(h.date).replace('/', '.') + ' ' + h.name + ' (' + h.label.replace(': ', ', ') + ')');
+  }
+  if (data.length > 1) lines.push('', 'סה"כ: ' + data.reduce((n, d) => n + d.hits.length, 0));
+  return lines.join('\n');
+}
+
+function renderBdReport() {
+  const now = new Date();
+  if (REP_YEAR === null) { REP_YEAR = now.getFullYear(); REP_MONTHS = new Set([now.getMonth()]); }
+  const years = [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1];
+  const data = bdReportData(REP_YEAR, REP_MONTHS);
+  const text = data.length ? bdReportText(REP_YEAR, data) : '';
+  const s = tplShell('📊 דוח לפי חודשים', `
+    <div class="ed-chips">${years.map(y => `<button class="bd-chip ${y === REP_YEAR ? 'on' : ''}" data-y="${y}">${y}</button>`).join('')}</div>
+    <div class="tpl-label">חודשים (אפשר לבחור כמה)</div>
+    <div class="ed-chips rep-months">${MONTH_NAMES.map((_, i) => `<button class="bd-chip ${REP_MONTHS.has(i) ? 'on' : ''}" data-m="${i}">${i + 1}</button>`).join('')}</div>
+    ${text ? `<button class="tpl-main-btn" id="repCopy" style="margin-bottom:12px">📋 העתק דוח</button>
+    <div class="rep-out">${escHtml(text)}</div>` : '<div class="tpl-empty">בחר חודש אחד או יותר</div>'}
+    <div class="tpl-hint">מי שהתזכורת שלו "לא", או שאין לו תאריך לידה תקין, לא מופיע בדוח.</div>`, renderBirthdays);
+  s.querySelectorAll('[data-y]').forEach(b => b.onclick = () => { REP_YEAR = +b.dataset.y; renderBdReport(); });
+  s.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    const m = +b.dataset.m;
+    REP_MONTHS.has(m) ? REP_MONTHS.delete(m) : REP_MONTHS.add(m);
+    renderBdReport();
+  });
+  const btn = document.getElementById('repCopy');
+  if (btn) btn.onclick = async () => {
+    const ok = await copyToClipboard(text);
+    btn.textContent = ok ? '✓ הועתק – אפשר להדביק בוואטסאפ' : 'ההעתקה נכשלה';
+    btn.classList.toggle('done', ok);
+    setTimeout(() => { btn.textContent = '📋 העתק דוח'; btn.classList.remove('done'); }, 2500);
+  };
+}
+
+// ════════════════════════════════════════════════════════════════
+// v64: עריכת מתנדב – נשמר לגיליון דרך "פנתר - קבצים" (גרסה 9), עם קוד גישה.
+// נשלחים רק השדות שהשתנו + הערך הקודם, כדי לא לדרוס שינוי שנעשה בינתיים בגיליון.
+// ════════════════════════════════════════════════════════════════
+
+const PIN_KEY = 'panther-edit-pin';
+let EDIT_PIN = '';
+try { EDIT_PIN = localStorage.getItem(PIN_KEY) || ''; } catch (_) {}
+function setEditPin(p) {
+  EDIT_PIN = p;
+  try { p ? localStorage.setItem(PIN_KEY, p) : localStorage.removeItem(PIN_KEY); } catch (_) {}
+}
+
+function openEdit(id) {
+  const row = rowById(id);
+  if (!row || document.getElementById('editScreen')) return;
+  const r = row._raw;
+  const key = { timestamp: g(r, 0), phone: g(r, C.PHONE) };
+  const orig = { car: g(r, C.CAR), kananet: getKananet(r), apod: getApod(r), ereket: getEreket(r), notes: g(r, C.NOTES) };
+  const base = { car: orig.car, kananet: g(r, C.KANANET), apod: g(r, C.ITEMS), ereket: g(r, C.EREKET), notes: orig.notes };
+  const cur = { ...orig };
+  let saving = false;
+
+  const yn = (k, label) => `<div class="tpl-label">${label}</div>
+    <div class="ed-chips" data-k="${k}"><button class="bd-chip" data-v="1">יש</button><button class="bd-chip" data-v="">אין</button></div>`;
+  const s = document.createElement('div');
+  s.id = 'editScreen';
+  s.className = 'tpl-screen edit-screen';
+  s.innerHTML = `
+    <div class="tpl-head">
+      <button id="edBack">→ חזרה</button>
+      <div class="tpl-head-title">עריכת מתנדב</div>
+      <button class="ed-save" id="edSave">שמור</button>
+    </div>
+    <div class="tpl-body">
+      <div class="ed-name">${escHtml((g(r, C.FIRST) + ' ' + g(r, C.LAST)).trim())}</div>
+      <div class="bd-item-sub">${escHtml(g(r, C.CITY))}</div>
+      <div id="edPinBox" ${EDIT_PIN ? 'style="display:none"' : ''}>
+        <div class="tpl-label">קוד גישה (פעם אחת במכשיר הזה)</div>
+        <input class="tpl-input" id="edPin" type="password" autocomplete="off">
+      </div>
+      <div class="ed-err" id="edErr" aria-live="polite"></div>
+      <div class="tpl-label">דגם הרכב</div>
+      <input class="tpl-input" id="edCar" maxlength="200" autocomplete="off">
+      ${yn('kananet', 'כננת')}${yn('apod', 'אפוד זוהר')}${yn('ereket', 'ערכת פתיחה')}
+      <div class="tpl-label">הערות</div>
+      <textarea class="tpl-text" id="edNotes" maxlength="2000" style="min-height:120px"></textarea>
+      <div class="tpl-hint">הערה חופשית מופיעה רק בכרטיס ולא נשלחת בשיתוף. שורות כמו "הדרכה בסיסית: 09.11.26" כן נשלחות, תחת "הדרכות".</div>
+    </div>`;
+  const prevOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+  document.body.appendChild(s);
+
+  const q = x => s.querySelector(x);
+  const err = m => { q('#edErr').textContent = m || ''; if (m) q('.tpl-body').scrollTop = 0; };
+  const paint = () => s.querySelectorAll('.ed-chips').forEach(c =>
+    c.querySelectorAll('button').forEach(b => b.classList.toggle('on', !!b.dataset.v === cur[c.dataset.k])));
+  s.querySelectorAll('.ed-chips button').forEach(b => b.onclick = () => { cur[b.parentNode.dataset.k] = !!b.dataset.v; paint(); });
+  const notesEl = q('#edNotes');
+  q('#edCar').value = orig.car;
+  notesEl.value = orig.notes;
+  notesEl.oninput = () => autoGrowEl(notesEl);
+  autoGrowEl(notesEl);
+  paint();
+
+  const changes = () => {
+    cur.car = cleanText(q('#edCar').value).trim();
+    cur.notes = cleanText(notesEl.value).trim();
+    return Object.keys(orig).filter(k => cur[k] !== (k === 'car' || k === 'notes' ? cleanText(orig[k]).trim() : orig[k]));
+  };
+  const close = () => { s.remove(); document.body.style.overflow = prevOverflow; };
+  q('#edBack').onclick = () => {
+    if (saving) return;
+    if (changes().length && !confirm('יש שינויים שלא נשמרו. לצאת בלי לשמור?')) return;
+    close();
+  };
+
+  q('#edSave').onclick = async () => {
+    if (saving) return;
+    err('');
+    const ch = changes();
+    if (!ch.length) { close(); return; }
+    const typed = q('#edPin').value.trim();
+    const pin = typed || EDIT_PIN;
+    if (!pin) { err('צריך להקליד קוד גישה'); q('#edPin').focus(); return; }
+    const fields = {};
+    ch.forEach(k => { fields[k] = { from: base[k], to: cur[k] }; });
+    saving = true;
+    const btn = q('#edSave');
+    btn.disabled = true; btn.textContent = 'שומר...';
+    try {
+      const res = await mediaCall('POST', { action: 'updateVolunteer', pin, ...key, fields });
+      setEditPin(pin);
+      // השורה אולי נטענה מחדש ברקע – מאתרים אותה שוב לפי חותמת זמן + טלפון
+      const live = DATA.find(x => g(x._raw, 0) === key.timestamp && g(x._raw, C.PHONE) === key.phone) || row;
+      const idx = { car: C.CAR, kananet: C.KANANET, apod: C.ITEMS, ereket: C.EREKET, notes: C.NOTES };
+      for (const k of Object.keys(res.values || {})) {
+        while (live._raw.length <= idx[k]) live._raw.push('');
+        live._raw[idx[k]] = res.values[k];
+      }
+      close();
+      updateCounts();
+      render();
+      if (document.getElementById('trRows') && TR_CUR) trView();
+      showToast('נשמר בגיליון ✓', 'ok');
+    } catch (e) {
+      saving = false;
+      btn.disabled = false; btn.textContent = 'שמור';
+      if (e.code === 'bad_pin') { setEditPin(''); q('#edPin').value = ''; q('#edPinBox').style.display = ''; }
+      err(e.message === 'unknown action' ? 'הסקריפט "פנתר - קבצים" עוד לא עודכן לגרסה 9' : 'השמירה נכשלה: ' + e.message);
+    }
+  };
 }
 
 // v42: גובה הכותרת הדבוקה – כדי שהחיפוש יידבק בדיוק מתחתיה
