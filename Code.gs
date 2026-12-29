@@ -1,11 +1,14 @@
 // ===== יחידת פנתר - סקריפט קבצים (גרפיקות + הודעות קבועות + הדרכות) =====
-// גרסה 7
+// גרסה 9
 // כותב לטאב "הדרכות" (נוצר אוטומטית) ולטאב "ניהול שמות ווטסאפ" (הוספת שורות ורישום פניות).
 // גרסה 5: כותב גם לעמודה "הערות נוספת" ב-Form Responses 1 – רק הוספת שורות הדרכה ("הדרכה בסיסית: 09.11.26"),
 //         בלי למחוק או לשנות שום דבר אחר בטבלה.
 // גרסה 6: תיקון – שמירת הדרכה נכשלה כשהיא היחידה בטאב "הדרכות"
 //         ("it is not possible to delete all non-frozen rows").
 // גרסה 7: עמודה חדשה "שעת הגעה" (R) בטאב "הדרכות" – נשמרת כשמסמנים "הגיע".
+// גרסה 8: עמודה חדשה "לא נדרש טופס" (S) – משתתף שלא שייך ליחידה: לא נכנס לטאב המעקב בסגירה.
+// גרסה 9: עריכת מתנדב מהאפליקציה (רכב, כננת, אפוד, ערכת פתיחה, הערות) ב-Form Responses 1.
+//         דורש קוד גישה שנשמר ב-Script Properties בשם EDIT_PIN. לא לכתוב את הקוד כאן – הקובץ ציבורי ב-GitHub!
 
 const PARENT_FOLDER_ID = '1IljloC6bHxfeTMvyFER42P8EEOhUldwM'; // התיקייה שבה נמצאת הטבלה
 const FOLDER_NAME = 'פנתר - קבצי אפליקציה';
@@ -25,7 +28,7 @@ const FORM_NOTES_HEADER = 'הערות נוספ'; // תחילת הכותרת של
 
 // טאב "הדרכות" – עמודות
 const T_HEAD = ['מזהה', 'תאריך', 'סוג הדרכה', 'ניסיון', 'שם', 'טלפון', 'יישוב', 'נוכחות', 'נשלחה הודעה', 'מילא טופס?',
-                'שעה', 'מקום', 'הודעת סיום', 'מעקב טופס', 'שלב', 'הערה', 'הודעת תזכורת', 'שעת הגעה'];
+                'שעה', 'מקום', 'הודעת סיום', 'מעקב טופס', 'שלב', 'הערה', 'הודעת תזכורת', 'שעת הגעה', 'לא נדרש טופס'];
 
 // להריץ פעם אחת ידנית (Run) כדי לאשר הרשאות, ליצור את התיקייה ואת טאב ההדרכות
 function setup() {
@@ -49,7 +52,7 @@ function setupTrainingNotes() {
 function doGet(e) {
   try {
     const a = e.parameter.action;
-    if (a === 'ping')              return json_({ ok: true, version: 7 });
+    if (a === 'ping')              return json_({ ok: true, version: 9 });
     if (a === 'listGraphics')      return json_({ ok: true, phones: listGraphics_() });
     if (a === 'getGraphic')        return json_(getGraphic_(e.parameter.phone));
     if (a === 'listTemplates')     return json_({ ok: true, templates: readJson_(TEMPLATES_FILE, []) });
@@ -73,6 +76,7 @@ function doPost(e) {
     if (a === 'deleteTraining')    return json_(deleteTraining_(body.id));
     if (a === 'logSend')           return json_(logSend_(body));
     if (a === 'closeTraining')     return json_(closeTraining_(body.training));
+    if (a === 'updateVolunteer')   return json_(updateVolunteer_(body));
     return json_({ ok: false, error: 'unknown action' });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -262,7 +266,7 @@ function listTrainings_() {
       order.push(id);
     }
     if (String(r[4] || '').trim() || String(r[5] || '').trim()) {
-      map[id].people.push({ name: r[4], phone: r[5], city: r[6], status: r[7] || 'נרשם', sentAt: r[8] || '', note: r[15] || '', arrivedAt: r[17] || '' });
+      map[id].people.push({ name: r[4], phone: r[5], city: r[6], status: r[7] || 'נרשם', sentAt: r[8] || '', note: r[15] || '', arrivedAt: r[17] || '', noForm: r[18] === 'כן' });
     }
   });
   return order.map(id => map[id]);
@@ -326,7 +330,7 @@ function saveTraining_(t) {
     const extra = [String(t.time || ''), t.place || '', t.msgFinal || '', t.track ? 'כן' : '', t.stage || 'הרשמה'];
     sh.getRange(start, 11, values.length, 1).setNumberFormat('@');
     sh.getRange(start, 18, values.length, 1).setNumberFormat('@'); // v7: שעת הגעה כטקסט
-    sh.getRange(start, 11, values.length, 8).setValues(people.map(p => extra.concat([p.note || '', t.msgReminder || '', p.arrivedAt || ''])));
+    sh.getRange(start, 11, values.length, 9).setValues(people.map(p => extra.concat([p.note || '', t.msgReminder || '', p.arrivedAt || '', p.noForm ? 'כן' : ''])));
     return { ok: true };
   });
 }
@@ -460,7 +464,7 @@ function closeTraining_(t) {
       const note = (t.type || 'הדרכה') + ' ' + fromIso_(t.date);
       (t.people || []).forEach(p => {
         const ph = normPhone_(p.phone);
-        if (p.status !== 'הגיע' || !ph || filled[ph.slice(-9)]) return;
+        if (p.status !== 'הגיע' || p.noForm || !ph || filled[ph.slice(-9)]) return; // v8: "לא נדרש טופס" לא נכנס למעקב
         const res = trackRow_(tr, ph, p.name || '', note);
         tracked++; if (res.added) added++;
       });
@@ -552,4 +556,98 @@ function trainingNoteLine_(type, dateStr) {
   if (!m) return '';
   const d = ('0' + m[1]).slice(-2) + '.' + ('0' + m[2]).slice(-2) + '.' + m[3].slice(-2);
   return (String(type || '').trim() || 'הדרכה') + ': ' + d;
+}
+
+// ---------- v9: עריכת מתנדב מהאפליקציה ----------
+
+// עמודות לפי תחילת הכותרת (ולא לפי מיקום) – אם עמודה זזה, לא נכתוב למקום הלא נכון
+const EDIT_HEADERS = {
+  car:     'דגם הרכב',
+  kananet: 'האם מותקנת ברכב כננת',
+  ereket:  'האם ברשותך ערכת פתיחה',
+  apod:    'סמן בבקשה האם ברשותך הפריטים',
+  notes:   'הערות נוספ',
+};
+const APOD_ITEM = "אפוד זוהר 'ידידים'";
+
+// מחזיר null אם הקוד נכון, אחרת תשובת שגיאה. 10 טעויות = חסימה ל-15 דקות.
+function checkPin_(pin) {
+  const real = String(PropertiesService.getScriptProperties().getProperty('EDIT_PIN') || '').trim();
+  if (real.length < 6) return { ok: false, code: 'no_pin', error: 'צריך להגדיר בסקריפט EDIT_PIN עם 6 תווים לפחות' };
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('pinFails') || 0);
+  if (fails >= 10) return { ok: false, code: 'locked', error: 'יותר מדי ניסיונות. נסה שוב בעוד 15 דקות' };
+  if (String(pin || '').trim() !== real) {
+    cache.put('pinFails', String(fails + 1), 900);
+    return { ok: false, code: 'bad_pin', error: 'קוד הגישה שגוי' };
+  }
+  return null;
+}
+
+function editNorm_(v) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim(); }
+
+// b: { pin, timestamp, phone, fields: { car|kananet|apod|ereket|notes: { from, to } } }
+// from = מה שהאפליקציה הציגה. אם התא השתנה בינתיים – לא דורסים.
+function updateVolunteer_(b) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const bad = checkPin_(b.pin);
+    if (bad) return bad;
+
+    const fields = b.fields || {};
+    const keys = Object.keys(fields);
+    if (!keys.length || keys.some(k => !Object.prototype.hasOwnProperty.call(EDIT_HEADERS, k))) {
+      return { ok: false, error: 'שדה לא מוכר' };
+    }
+    const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(FORM_TAB);
+    if (!sh || sh.getLastRow() < 2) return { ok: false, error: 'הטבלה לא נמצאה' };
+
+    // איתור השורה: חותמת זמן + טלפון, חייבת להיות התאמה אחת בדיוק
+    const ts = String(b.timestamp || '').trim();
+    const ph = String(b.phone || '').replace(/\D/g, '');
+    if (!ts || !ph) return { ok: false, error: 'חסרים פרטי זיהוי' };
+    const rows = [];
+    sh.getRange(2, 1, sh.getLastRow() - 1, FORM_PHONE_COL).getDisplayValues().forEach((r, i) => {
+      if (r[0].trim() === ts && r[FORM_PHONE_COL - 1].replace(/\D/g, '') === ph) rows.push(i + 2);
+    });
+    if (rows.length !== 1) return { ok: false, error: rows.length ? 'נמצאה יותר משורה אחת מתאימה' : 'המתנדב לא נמצא בטבלה. רענן ונסה שוב' };
+
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(h => h.trim());
+    const plan = [];
+    const values = {};
+    for (const k of keys) {
+      const hits = head.map((h, i) => h.indexOf(EDIT_HEADERS[k]) === 0 ? i + 1 : 0).filter(Boolean);
+      if (hits.length !== 1) return { ok: false, error: 'לא נמצאה העמודה "' + EDIT_HEADERS[k] + '"' };
+      const cell = sh.getRange(rows[0], hits[0]);
+      const cur = editNorm_(cell.getDisplayValue());
+      const to = fields[k].to;
+      let val;
+      if (k === 'car' || k === 'notes') {
+        val = editNorm_(to).replace(/^[=\s]+/, '').slice(0, k === 'car' ? 200 : 2000); // בלי נוסחאות
+      } else if (typeof to !== 'boolean') {
+        return { ok: false, error: 'ערך לא תקין' };
+      } else if (k === 'apod') {                       // שאר הפריטים (מדבקה, שלט) נשארים
+        const items = cur.split(',').map(x => x.trim()).filter(x => x && x.indexOf('אפוד זוהר') === -1);
+        val = (to ? [APOD_ITEM] : []).concat(items).join(', ');
+      } else {
+        val = to ? 'כן' : 'לא';
+      }
+      values[k] = val;
+      if (cur === val) continue;                       // כבר שמור (למשל ניסיון חוזר)
+      if (cur !== editNorm_(fields[k].from)) {
+        return { ok: false, code: 'conflict', error: 'הנתונים השתנו בגיליון בינתיים. רענן את האפליקציה ונסה שוב' };
+      }
+      plan.push([cell, val, k]);
+    }
+    // כותבים רק אחרי שכל הבדיקות עברו
+    plan.forEach(([cell, val, k]) => {
+      if (k === 'car' || k === 'notes') cell.setNumberFormat('@'); // שלא יהפוך לתאריך/מספר
+      cell.setValue(val);
+    });
+    SpreadsheetApp.flush();
+    return { ok: true, values: values };
+  } finally {
+    lock.releaseLock();
+  }
 }
